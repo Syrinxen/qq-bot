@@ -205,15 +205,3 @@ config/bots.json
 ```powershell
 npm run check
 ```
-
-## 发布注意事项
-
-不要提交：
-
-- `.env`
-- `work/`
-- 日志
-- `node_modules/`
-- 登录二维码
-
-这些内容已经在 `.gitignore` 中排除。
