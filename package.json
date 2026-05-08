@@ -1,7 +1,7 @@
 {
   "name": "qq-1-qq-23p-2-3",
   "version": "1.0.0",
-  "description": "OneBot/NapCat QQ authorized image-to-PDF bot",
+  "description": "Multi-instance QQ bot console with per-bot feature environments",
   "main": "app/main.js",
   "scripts": {
     "start": "node src/bot.js",

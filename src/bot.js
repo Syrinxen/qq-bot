@@ -4,9 +4,11 @@ const fsSync = require("fs");
 const fs = require("fs/promises");
 const path = require("path");
 const cfg = require("./config");
+const { createChatReply } = require("./chat");
 const { createContentPdf } = require("./content");
-const { OneBotClient } = require("./onebot");
 const { extractContentId, isMentioningSelf, replyTarget, textWithoutMentions } = require("./message");
+const { extractMusicQuery, resolveMusicFile } = require("./music");
+const { OneBotClient } = require("./onebot");
 
 const logger = {
   info: (...args) => console.log(new Date().toISOString(), "INFO", ...args),
@@ -32,6 +34,8 @@ let lastReplyAt = 0;
 const seen = new Set();
 const activeJobs = new Map();
 
+const featureHandlers = buildFeatureHandlers();
+
 bot.onEvent(handleEvent);
 bot.connect();
 
@@ -53,26 +57,83 @@ async function handleEvent(event) {
   if (event.message_id) remember(event.message_id);
 
   const text = textWithoutMentions(event.message);
-  const contentId = extractContentId(text, cfg.contentIdPattern);
-  if (!contentId) {
-    if (shouldPromptForMissingId(event, text)) {
-      logger.info(`Missing ID prompt: ${describeEvent(event, text)}`);
-      await sendText(target, "请附带数字内容 ID，例如：@bot 1436047");
+  const textValue = String(text || "").trim();
+  if (!textValue) return;
+
+  for (const handler of featureHandlers) {
+    const matched = await handler.match(textValue, event, target);
+    if (!matched) continue;
+
+    const now = Date.now();
+    if (now - lastReplyAt < cfg.replyCooldownMs) return;
+    lastReplyAt = now;
+
+    const key = `${handler.key}:${matched.jobKey}`;
+    if (activeJobs.has(key)) {
+      await sendText(target, handler.busyMessage(matched));
+      return;
+    }
+
+    activeJobs.set(key, true);
+    try {
+      await handler.run(matched, event, target);
+    } finally {
+      activeJobs.delete(key);
     }
     return;
   }
 
-  const now = Date.now();
-  if (now - lastReplyAt < cfg.replyCooldownMs) return;
-  lastReplyAt = now;
+  if (shouldPromptForMissingId(event, textValue) && cfg.botFeatures.includes("pdf")) {
+    logger.info(`Missing PDF ID prompt: ${describeEvent(event, textValue)}`);
+    await sendText(target, "请附带数字内容 ID，例如：@bot 1436047");
+  }
+}
 
-  const key = jobKey(target, contentId);
-  if (activeJobs.has(key)) {
-    await sendText(target, `ID ${contentId} 正在处理中，请稍候。`);
-    return;
+function buildFeatureHandlers() {
+  const handlers = [];
+
+  if (cfg.botFeatures.includes("pdf")) {
+    handlers.push({
+      key: "pdf",
+      busyMessage: (matched) => `ID ${matched.contentId} 正在处理中，请稍候。`,
+      async match(text) {
+        const contentId = extractContentId(text, cfg.contentIdPattern);
+        return contentId ? { type: "pdf", contentId, jobKey: contentId } : null;
+      },
+      async run(matched, event, target) {
+        await runPdfJob(target, matched.contentId);
+      },
+    });
   }
 
-  await runJob(target, contentId);
+  if (cfg.botFeatures.includes("music")) {
+    handlers.push({
+      key: "music",
+      busyMessage: (matched) => `音乐文件 ${matched.query} 正在准备，请稍候。`,
+      async match(text) {
+        const query = extractMusicQuery(text, cfg.musicCommandPattern);
+        return query ? { type: "music", query, jobKey: query.toLowerCase() } : null;
+      },
+      async run(matched, event, target) {
+        await runMusicJob(target, matched.query);
+      },
+    });
+  }
+
+  if (cfg.botFeatures.includes("chat")) {
+    handlers.push({
+      key: "chat",
+      busyMessage: () => "我正在回复上一条消息，请稍候。",
+      async match(text) {
+        return { type: "chat", prompt: text, jobKey: "chat" };
+      },
+      async run(matched, event, target) {
+        await runChatJob(target, matched.prompt);
+      },
+    });
+  }
+
+  return handlers;
 }
 
 async function initializeSelf() {
@@ -116,14 +177,11 @@ function describeEvent(event, text) {
   });
 }
 
-async function runJob(target, contentId) {
-  const key = jobKey(target, contentId);
-  activeJobs.set(key, true);
-
+async function runPdfJob(target, contentId) {
   try {
     await sendText(target, `主人，${contentId}任务收到了喵，不要再用力了喵!`);
     const result = await createContentPdf(contentId, cfg, logger);
-    await uploadPdf(target, result.pdfFile, result.fileName);
+    await uploadFile(target, result.pdfFile, result.fileName);
 
     if (!cfg.keepWorkFiles) {
       await fs.rm(result.runDir, { recursive: true, force: true });
@@ -132,10 +190,30 @@ async function runJob(target, contentId) {
 
     await sendText(target, `${contentId}任务完成了喵，要注意身体哦Ciallo～(∠・ω< )⌒★`);
   } catch (err) {
-    logger.error(`Job failed for ${contentId}:`, err.message);
+    logger.error(`PDF job failed for ${contentId}:`, err.message);
     await sendText(target, `处理 ID ${contentId} 失败：${err.message}`);
-  } finally {
-    activeJobs.delete(key);
+  }
+}
+
+async function runMusicJob(target, query) {
+  try {
+    await sendText(target, `正在准备音乐文件：${query}`);
+    const music = await resolveMusicFile(query, cfg);
+    await uploadFile(target, music.file, music.fileName);
+    await sendText(target, `音乐文件已发送：${music.title}`);
+  } catch (err) {
+    logger.error(`Music job failed for ${query}:`, err.message);
+    await sendText(target, `音乐发送失败：${err.message}`);
+  }
+}
+
+async function runChatJob(target, prompt) {
+  try {
+    const reply = await createChatReply(prompt, cfg);
+    await sendText(target, reply);
+  } catch (err) {
+    logger.error(`Chat job failed:`, err.message);
+    await sendText(target, `聊天回复失败：${err.message}`);
   }
 }
 
@@ -144,10 +222,6 @@ function remember(messageId) {
   if (seen.size > 1000) {
     seen.delete(seen.values().next().value);
   }
-}
-
-function jobKey(target, contentId) {
-  return contentId;
 }
 
 async function sendText(target, text) {
@@ -168,7 +242,7 @@ async function sendText(target, text) {
   });
 }
 
-async function uploadPdf(target, file, name) {
+async function uploadFile(target, file, name) {
   const absoluteFile = path.resolve(file);
   if (target.type === "group") {
     await bot.call(

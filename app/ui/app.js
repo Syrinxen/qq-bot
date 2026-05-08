@@ -145,7 +145,7 @@ function renderBotList() {
             <span class="${statusChipClass(entry.status.level)}">${escapeHtml(entry.status.label)}</span>
           </div>
           <div class="bot-bottomline">
-            <span class="bot-meta">${escapeHtml(entry.bot.onebotWsUrl)}</span>
+            <span class="bot-meta">${escapeHtml((entry.bot.features || []).join(" / ") || "pdf")}</span>
             <span class="bot-meta">${processCount} 个运行进程</span>
           </div>
         </button>

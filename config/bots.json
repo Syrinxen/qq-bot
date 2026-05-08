@@ -9,6 +9,7 @@
     "qqExe": "D:\\qq\\QQ.exe",
     "qrCodePath": "D:\\Codex\\napcat\\shell\\cache\\qrcode.png",
     "env": {
+      "BOT_FEATURES": "pdf",
       "CONTENT_PROVIDER": "script",
       "PDF_SCRIPT_COMMAND": "python",
       "PDF_SCRIPT_PATH": "scripts\\pdf\\jmcomic_to_pdf.py",

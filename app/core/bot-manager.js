@@ -75,6 +75,10 @@ class BotManager {
       id,
       name: bot.name || `Robot ${bot.qq || id}`,
       qq: String(bot.qq || ""),
+      features: String(bot.env?.BOT_FEATURES || "pdf")
+        .split(",")
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean),
       projectPath: projectPathValue,
       onebotWsUrl: bot.onebotWsUrl || "ws://127.0.0.1:3001",
       onebotAccessToken: bot.onebotAccessToken || "",

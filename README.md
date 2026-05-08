@@ -1,328 +1,219 @@
 # QQ Bot Console
 
-一个用于管理 QQ 机器人实例的 Windows 桌面控制台与消息处理后端。
+一个用于管理多 QQ 机器人实例的 Windows 桌面控制台。
 
-项目包含两部分：
+## 这是什么
 
-1. `Node.js + OneBot v11` 机器人后端  
-2. `Electron` Windows 可视化控制台
+项目包含：
 
-当前默认围绕 QQ 账号 `3848862515` 进行配置校验，但控制台本身支持扩展为多机器人实例管理。
+- `Electron` 可视化控制台
+- `OneBot v11 / NapCat` 机器人运行框架
+- 按实例拆分能力的机器人环境
 
-## 功能概览
+也就是说，不同 QQ bot 实例可以跑完全不同的功能。
 
-### 机器人后端
+## 现在支持的实例能力
 
-- 支持私聊数字 ID 触发任务
-- 支持群聊中 `@机器人 + 数字 ID` 触发任务
-- 自动识别消息中的数字内容 ID
-- 调用本地 Python 脚本生成 PDF
-- 自动将 PDF 回传到触发会话
-- 上传完成后自动删除临时 PDF 与工作目录
-- 消息去重、防重入、单实例锁
+通过每个实例自己的 `env.BOT_FEATURES` 配置能力：
 
-### Windows 控制台
+- `pdf`：调用本地脚本生成并回传 PDF
+- `music`：从本地音乐库发送音乐文件
+- `chat`：接入 OpenAI 兼容大模型接口进行聊天
 
-- 多机器人实例列表
-- 单个 / 全部实例启动与停止
-- QQ / NapCat / Bot 进程状态可视化
-- PID、CPU、内存占用实时显示
-- Bot / NapCat 日志查看
-- 登录失效时自动弹出二维码恢复窗口
-- 机器人实例配置新增、编辑、删除
+示例：
 
-## 技术栈
-
-- Node.js
-- Electron
-- OneBot v11
-- NapCat
-- Python 3
-
-## 目录结构
-
-```text
-.
-├─ app/                         Electron 桌面控制台
-│  ├─ core/
-│  │  └─ bot-manager.js         多实例进程管理
-│  ├─ ui/
-│  │  ├─ index.html             控制台界面结构
-│  │  ├─ styles.css             灰白构成主义视觉系统
-│  │  └─ app.js                 控制台前端逻辑
-│  ├─ main.js                   Electron 主进程
-│  └─ preload.js                Electron 预加载桥接
-├─ config/
-│  └─ bots.json                 多机器人实例配置
-├─ docs/
-│  ├─ CONTROL_CENTER_DESIGN_SPEC.md
-│  └─ CONTROL_CENTER_STATEBOARDS.md
-├─ scripts/
-│  ├─ start-all.ps1
-│  ├─ start-bot.ps1
-│  ├─ start-napcat.ps1
-│  ├─ stop-bot.ps1
-│  └─ pdf/
-│     ├─ jmcomic_to_pdf.py      PDF 生成脚本
-│     └─ jmcomic_option.yml     脚本配置
-├─ src/
-│  ├─ bot.js                    机器人主流程
-│  ├─ config.js                 环境配置读取
-│  ├─ content.js                内容与 PDF 生成流程
-│  ├─ message.js                消息解析
-│  ├─ onebot.js                 OneBot WebSocket 客户端
-│  └─ pdf.js                    图片转 PDF 工具
-├─ authorized-content/          可选的本地授权内容目录
-├─ work/                        运行时工作目录
-├─ .env.example                 环境变量示例
-├─ package.json
-└─ requirements-python.txt
+```json
+[
+  {
+    "id": "bot-pdf",
+    "name": "Bot PDF",
+    "qq": "10001",
+    "onebotWsUrl": "ws://127.0.0.1:3001",
+    "projectPath": "D:\\Codex\\qq-maid-bot",
+    "napcatShell": "D:\\Codex\\napcat\\shell",
+    "qqExe": "D:\\qq\\QQ.exe",
+    "qrCodePath": "D:\\Codex\\napcat\\shell\\cache\\qrcode.png",
+    "env": {
+      "BOT_FEATURES": "pdf",
+      "CONTENT_PROVIDER": "script",
+      "PDF_SCRIPT_PATH": "scripts\\pdf\\jmcomic_to_pdf.py",
+      "PDF_SCRIPT_OPTION_PATH": "scripts\\pdf\\jmcomic_option.yml"
+    }
+  },
+  {
+    "id": "bot-music",
+    "name": "Bot Music",
+    "qq": "10002",
+    "onebotWsUrl": "ws://127.0.0.1:3002",
+    "projectPath": "D:\\Codex\\qq-maid-bot",
+    "napcatShell": "D:\\Codex\\napcat\\shell-2",
+    "qqExe": "D:\\qq\\QQ.exe",
+    "qrCodePath": "D:\\Codex\\napcat\\shell-2\\cache\\qrcode.png",
+    "env": {
+      "BOT_FEATURES": "music",
+      "MUSIC_LIBRARY_DIR": "D:\\Music"
+    }
+  },
+  {
+    "id": "bot-chat",
+    "name": "Bot Chat",
+    "qq": "10003",
+    "onebotWsUrl": "ws://127.0.0.1:3003",
+    "projectPath": "D:\\Codex\\qq-maid-bot",
+    "napcatShell": "D:\\Codex\\napcat\\shell-3",
+    "qqExe": "D:\\qq\\QQ.exe",
+    "qrCodePath": "D:\\Codex\\napcat\\shell-3\\cache\\qrcode.png",
+    "env": {
+      "BOT_FEATURES": "chat",
+      "LLM_API_BASE_URL": "https://api.openai.com/v1",
+      "LLM_API_KEY": "sk-***",
+      "LLM_MODEL": "gpt-4o-mini"
+    }
+  }
+]
 ```
 
-## 运行要求
+## 控制台功能
 
-### 系统
+- 多实例列表
+- 单个 / 全部实例启动与停止
+- QQ / NapCat / Bot 进程监控
+- PID / CPU / 内存可视化
+- Bot / NapCat 日志查看
+- 登录失效二维码弹窗
+- 实例配置新增、编辑、删除
 
-- Windows 10 / 11
+## 项目结构
 
-### 依赖
-
-- Node.js 18+
-- Python 3.10+
-- 已安装并可运行的 QQ
-- NapCat 或其他兼容 OneBot v11 的桥接层
+```text
+app/         Electron 控制台
+config/      多实例配置
+docs/        设计与状态说明
+scripts/     启停脚本与 PDF 脚本
+src/         机器人运行逻辑
+```
 
 ## 安装
 
-### 1. 安装 Node 依赖
-
 ```powershell
 npm install
-```
-
-### 2. 安装 Python 依赖
-
-```powershell
 pip install -r requirements-python.txt
-```
-
-### 3. 配置环境变量
-
-复制 `.env.example` 为 `.env`：
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-## 环境变量说明
+## 启动
 
-### OneBot / QQ
-
-```env
-ONEBOT_WS_URL=ws://127.0.0.1:3001
-ONEBOT_ACCESS_TOKEN=
-EXPECTED_QQ=3848862515
-REQUIRE_EXPECTED_QQ=true
-REPLY_COOLDOWN_MS=3000
-```
-
-### 内容与脚本
-
-```env
-CONTENT_PROVIDER=script
-CONTENT_ID_PATTERN=\d{3,}
-PDF_SCRIPT_COMMAND=python
-PDF_SCRIPT_PATH=scripts\pdf\jmcomic_to_pdf.py
-PDF_SCRIPT_OPTION_PATH=scripts\pdf\jmcomic_option.yml
-PDF_SCRIPT_CLEAN_IMAGES=true
-PDF_SCRIPT_TIMEOUT_MS=900000
-KEEP_WORK_FILES=false
-```
-
-## 启动方式
-
-### 启动机器人后端
-
-```powershell
-npm start
-```
-
-或：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-bot.ps1
-```
-
-### 启动 NapCat + Bot
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-all.ps1
-```
-
-### 启动 Windows 控制台
+启动控制台：
 
 ```powershell
 npm run desktop
 ```
 
-## 消息触发规则
+仅启动机器人：
 
-### 私聊
-
-直接发送数字 ID：
-
-```text
-812720
+```powershell
+npm start
 ```
 
-### 群聊
+启动 NapCat + Bot：
 
-`@机器人` 并附带数字 ID：
-
-```text
-@机器人 812720
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-all.ps1
 ```
 
-## 机器人处理流程
+## 关键环境变量
 
-```text
-收到消息
-  -> 提取数字 ID
-  -> 校验实例与登录状态
-  -> 调用本地 PDF 脚本
-  -> 生成临时 PDF
-  -> 上传 PDF 到 QQ
-  -> 清理临时目录与文件
+```env
+BOT_FEATURES=pdf
+ONEBOT_WS_URL=ws://127.0.0.1:3001
+EXPECTED_QQ=3848862515
 ```
 
-## 控制台设计说明
+### PDF 实例
 
-本项目控制台已重构为灰白极简构成主义风格：
+```env
+BOT_FEATURES=pdf
+CONTENT_PROVIDER=script
+PDF_SCRIPT_COMMAND=python
+PDF_SCRIPT_PATH=scripts\pdf\jmcomic_to_pdf.py
+PDF_SCRIPT_OPTION_PATH=scripts\pdf\jmcomic_option.yml
+```
 
-- 灰白配色系统
-- 几何块面与网格秩序
-- 扁平化组件
-- 响应式布局
-- 高对比可访问性
+### 音乐实例
 
-相关文档：
+```env
+BOT_FEATURES=music
+MUSIC_LIBRARY_DIR=D:\Music
+MUSIC_COMMAND_PATTERN=^(?:音乐|music)\s+(.+)$
+```
 
-- [设计规范](./docs/CONTROL_CENTER_DESIGN_SPEC.md)
-- [关键页面与状态说明](./docs/CONTROL_CENTER_STATEBOARDS.md)
+触发示例：
 
-## 多机器人配置
+```text
+音乐 夜曲
+```
 
-控制台读取：
+### 聊天实例
+
+```env
+BOT_FEATURES=chat
+LLM_API_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-***
+LLM_MODEL=gpt-4o-mini
+```
+
+## 多能力实例
+
+一个实例也可以同时启用多种能力：
+
+```env
+BOT_FEATURES=pdf,chat
+```
+
+能力处理顺序：
+
+1. `pdf`
+2. `music`
+3. `chat`
+
+因此如果实例同时开启 `chat` 和 `pdf`，包含数字 ID 的消息会优先进入 PDF 处理。
+
+## 配置文件
+
+多实例配置文件：
 
 ```text
 config/bots.json
 ```
 
-每个实例可独立配置：
+每个实例都可以单独配置：
 
-- 名称
-- 实例 ID
-- QQ 账号
+- QQ 号
 - OneBot 地址
 - NapCat 路径
-- QQ.exe 路径
 - 二维码路径
-- 环境变量覆盖项
+- 专属环境变量
+- 专属能力组合
 
-## 日志与运行目录
+## 设计文档
 
-### 根目录历史日志
+- [控制台设计规范](./docs/CONTROL_CENTER_DESIGN_SPEC.md)
+- [关键页面与状态说明](./docs/CONTROL_CENTER_STATEBOARDS.md)
 
-- `bot.log`
-- `bot.err.log`
-
-### 控制台实例日志
-
-位于：
-
-```text
-work/control-center/<bot-id>/
-```
-
-### 运行时目录
-
-机器人生成的临时文件位于：
-
-```text
-work/<content-id>-<timestamp>/
-```
-
-上传成功后默认自动清理。
-
-## 安全与发布建议
-
-发布到 GitHub 前建议确认：
-
-- 不要提交真实 `.env`
-- 不要提交真实登录二维码
-- 不要提交运行期日志
-- 不要提交 `work/` 运行产物
-- 不要提交本地 `node_modules/`
-
-本仓库已通过 `.gitignore` 规避以上内容。
-
-## 常用命令
-
-### 检查语法
+## 检查
 
 ```powershell
 npm run check
 ```
 
-### 停止机器人
+## 发布注意事项
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-bot.ps1
-```
+不要提交：
 
-## 故障排查
+- `.env`
+- `work/`
+- 日志
+- `node_modules/`
+- 登录二维码
 
-### 1. 控制台显示 OneBot 未连接
-
-检查：
-
-- NapCat 是否已启动
-- QQ 是否仍然登录
-- `127.0.0.1:3001` 端口是否可用
-
-### 2. 出现登录失效
-
-控制台会自动弹出二维码窗口，使用手机 QQ 扫码即可恢复。
-
-### 3. PDF 生成失败
-
-检查：
-
-- Python 是否安装
-- `requirements-python.txt` 是否已安装
-- `PDF_SCRIPT_PATH` 是否正确
-- `scripts/pdf/` 脚本是否可单独执行
-
-### 4. 同一消息重复处理
-
-当前版本已加入：
-
-- 进程单实例锁
-- 控制台重复进程清理
-- 消息去重
-- 活跃任务防重入
-
-## 发布说明
-
-如果你准备将当前目录发布到 GitHub，推荐流程：
-
-```powershell
-git init
-git add .
-git commit -m "Initial release"
-git branch -M main
-git remote add origin https://github.com/Syrinxen/qq-bot.git
-git push -u origin main
-```
-
-如果远程仓库已存在内容，请先拉取或改为在新分支上推送。
+这些内容已经在 `.gitignore` 中排除。

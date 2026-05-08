@@ -5,6 +5,7 @@ authorized-content/
 bot.log
 bot.err.log
 qq-maid-bot-ready.zip
+qq-bot-github-release.zip
 *.pyc
 __pycache__/
 dist/

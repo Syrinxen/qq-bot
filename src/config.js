@@ -15,6 +15,15 @@ function boolEnv(name, fallback) {
   return ["1", "true", "yes", "on"].includes(String(value).toLowerCase());
 }
 
+function stringListEnv(name, fallback) {
+  const value = process.env[name];
+  const source = value === undefined || value === "" ? fallback : value;
+  return String(source || "")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 module.exports = {
   projectRoot,
   onebotWsUrl: process.env.ONEBOT_WS_URL || "ws://127.0.0.1:3001",
@@ -22,6 +31,7 @@ module.exports = {
   expectedSelfId: process.env.EXPECTED_QQ ? Number(process.env.EXPECTED_QQ) : 3848862515,
   requireExpectedSelf: boolEnv("REQUIRE_EXPECTED_QQ", true),
   replyCooldownMs: numberEnv("REPLY_COOLDOWN_MS", 3000),
+  botFeatures: stringListEnv("BOT_FEATURES", "pdf"),
 
   contentProvider: process.env.CONTENT_PROVIDER || "local",
   contentIdPattern: process.env.CONTENT_ID_PATTERN || "\\d{3,}",
@@ -45,4 +55,16 @@ module.exports = {
   pdfScriptTimeoutMs: numberEnv("PDF_SCRIPT_TIMEOUT_MS", 15 * 60 * 1000),
   keepWorkFiles: boolEnv("KEEP_WORK_FILES", false),
   workDir: process.env.WORK_DIR || path.join(projectRoot, "work"),
+  musicCommandPattern: process.env.MUSIC_COMMAND_PATTERN || "^(?:音乐|music)\\s+(.+)$",
+  musicLibraryDir: process.env.MUSIC_LIBRARY_DIR || "",
+  musicMaxMatches: numberEnv("MUSIC_MAX_MATCHES", 8),
+  llmApiBaseUrl: process.env.LLM_API_BASE_URL || "",
+  llmApiKey: process.env.LLM_API_KEY || "",
+  llmModel: process.env.LLM_MODEL || "",
+  llmSystemPrompt:
+    process.env.LLM_SYSTEM_PROMPT ||
+    "You are a concise QQ chat assistant. Reply helpfully in Chinese unless the user asks otherwise.",
+  llmTemperature: numberEnv("LLM_TEMPERATURE", 0.7),
+  llmMaxTokens: numberEnv("LLM_MAX_TOKENS", 512),
+  llmRequestTimeoutMs: numberEnv("LLM_REQUEST_TIMEOUT_MS", 30000),
 };
