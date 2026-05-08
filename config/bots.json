@@ -1,0 +1,21 @@
+[
+  {
+    "id": "maid-3848862515",
+    "name": "Maid 3848862515",
+    "qq": "3848862515",
+    "projectPath": "D:\\Codex\\qq-maid-bot",
+    "onebotWsUrl": "ws://127.0.0.1:3001",
+    "napcatShell": "D:\\Codex\\napcat\\shell",
+    "qqExe": "D:\\qq\\QQ.exe",
+    "qrCodePath": "D:\\Codex\\napcat\\shell\\cache\\qrcode.png",
+    "env": {
+      "CONTENT_PROVIDER": "script",
+      "PDF_SCRIPT_COMMAND": "python",
+      "PDF_SCRIPT_PATH": "scripts\\pdf\\jmcomic_to_pdf.py",
+      "PDF_SCRIPT_OPTION_PATH": "scripts\\pdf\\jmcomic_option.yml",
+      "PDF_SCRIPT_CLEAN_IMAGES": "true",
+      "PDF_SCRIPT_TIMEOUT_MS": "900000",
+      "KEEP_WORK_FILES": "false"
+    }
+  }
+]

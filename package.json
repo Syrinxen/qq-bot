@@ -1,0 +1,26 @@
+{
+  "name": "qq-1-qq-23p-2-3",
+  "version": "1.0.0",
+  "description": "OneBot/NapCat QQ authorized image-to-PDF bot",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "node src/bot.js",
+    "check": "node --check src/bot.js && node --check app/main.js && node --check app/preload.js && node --check app/core/bot-manager.js",
+    "desktop": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.34.5",
+    "undici": "^8.2.0",
+    "ws": "^8.20.0"
+  },
+  "devDependencies": {
+    "electron": "^36.3.2",
+    "pidusage": "^4.0.1"
+  }
+}

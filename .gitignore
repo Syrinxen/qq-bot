@@ -1,0 +1,17 @@
+node_modules/
+work/
+authorized-content/
+.env
+bot.log
+bot.err.log
+qq-maid-bot-ready.zip
+*.pyc
+__pycache__/
+dist/
+release/
+tmp/
+temp/
+scripts/pdf/*.pdf
+app.log
+*.tmp
+*.lock

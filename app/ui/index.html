@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QQ Bot Control Center</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="app-sidebar">
+        <div class="brand-block">
+          <div class="brand-grid" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="brand-copy">
+            <p class="section-kicker">Control Surface</p>
+            <h1>QQ Bot Console</h1>
+            <p class="section-note">灰白构成主义控制台，用最少的视觉动作承载最多的运行信息。</p>
+          </div>
+        </div>
+
+        <section class="sidebar-section">
+          <div class="section-heading">
+            <p class="section-kicker">Global</p>
+            <h2>批量控制</h2>
+          </div>
+          <div class="action-cluster action-cluster-stacked">
+            <button id="startAllButton" class="button button-primary">启动全部</button>
+            <button id="stopAllButton" class="button button-secondary">停止全部</button>
+            <button id="addBotButton" class="button button-ghost">新增实例</button>
+          </div>
+        </section>
+
+        <section class="sidebar-section sidebar-list-section">
+          <div class="section-heading">
+            <p class="section-kicker">Bots</p>
+            <h2>机器人列表</h2>
+          </div>
+          <div id="botList" class="bot-list"></div>
+        </section>
+      </aside>
+
+      <main class="app-main">
+        <section class="overview-band">
+          <div class="overview-copy">
+            <p class="section-kicker">Overview</p>
+            <h2 id="heroTitle">选择一个机器人实例</h2>
+            <p id="heroSubtitle" class="overview-note">在同一画布内查看状态、控制进程、读取日志并处理登录失效。</p>
+          </div>
+          <div class="overview-side">
+            <div id="heroStatus" class="status-chip status-chip-offline">未连接</div>
+            <p class="overview-side-note">状态会随 OneBot、NapCat、QQ 与机器人进程联动更新。</p>
+          </div>
+        </section>
+
+        <section class="dashboard-grid">
+          <section class="panel panel-wide">
+            <div class="panel-header">
+              <div class="section-heading">
+                <p class="section-kicker">Command</p>
+                <h3>实例控制</h3>
+              </div>
+              <div class="action-cluster">
+                <button id="startSelectedButton" class="button button-primary">启动</button>
+                <button id="stopSelectedButton" class="button button-secondary">停止</button>
+                <button id="editSelectedButton" class="button button-ghost">编辑</button>
+                <button id="removeSelectedButton" class="button button-ghost button-danger">移除</button>
+              </div>
+            </div>
+
+            <div id="statusSummary" class="summary-grid"></div>
+            <div id="suggestions" class="suggestion-stack"></div>
+          </section>
+
+          <section class="panel panel-tall">
+            <div class="panel-header">
+              <div class="section-heading">
+                <p class="section-kicker">Processes</p>
+                <h3>运行进程</h3>
+              </div>
+            </div>
+            <div id="processGrid" class="process-grid"></div>
+          </section>
+
+          <section class="panel panel-wide">
+            <div class="panel-header">
+              <div class="section-heading">
+                <p class="section-kicker">Logs</p>
+                <h3>实时日志</h3>
+              </div>
+              <div id="logTabs" class="log-tabs"></div>
+            </div>
+            <pre id="logOutput" class="log-output"></pre>
+          </section>
+
+          <section class="panel panel-tall">
+            <div class="panel-header">
+              <div class="section-heading">
+                <p class="section-kicker">Recovery</p>
+                <h3>登录二维码</h3>
+              </div>
+            </div>
+            <div id="qrContainer" class="qr-stage is-empty">
+              <p class="qr-placeholder">当前没有登录挑战</p>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div id="modalBackdrop" class="modal-backdrop hidden">
+      <div class="modal-frame">
+        <div class="modal-header">
+          <div class="section-heading">
+            <p class="section-kicker">Config</p>
+            <h3 id="modalTitle">新增机器人</h3>
+          </div>
+          <button id="closeModalButton" class="button button-icon" aria-label="关闭配置窗口">×</button>
+        </div>
+
+        <form id="botForm" class="bot-form">
+          <label>
+            <span>名称</span>
+            <input name="name" required />
+          </label>
+          <label>
+            <span>实例 ID</span>
+            <input name="id" required />
+          </label>
+          <label>
+            <span>QQ 账号</span>
+            <input name="qq" required />
+          </label>
+          <label>
+            <span>OneBot 地址</span>
+            <input name="onebotWsUrl" required />
+          </label>
+          <label>
+            <span>项目路径</span>
+            <input name="projectPath" required />
+          </label>
+          <label>
+            <span>NapCat 路径</span>
+            <input name="napcatShell" required />
+          </label>
+          <label>
+            <span>QQ.exe 路径</span>
+            <input name="qqExe" required />
+          </label>
+          <label>
+            <span>二维码路径</span>
+            <input name="qrCodePath" required />
+          </label>
+          <label class="field-span">
+            <span>环境变量覆盖（JSON）</span>
+            <textarea name="env" rows="8"></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="button button-primary">保存配置</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="qrModalBackdrop" class="modal-backdrop hidden modal-backdrop-strong">
+      <div class="modal-frame modal-frame-qr">
+        <div class="modal-header">
+          <div class="section-heading">
+            <p class="section-kicker">Login Recovery</p>
+            <h3 id="qrModalTitle">需要重新登录</h3>
+          </div>
+          <button id="closeQrModalButton" class="button button-icon" aria-label="关闭二维码窗口">×</button>
+        </div>
+        <div id="qrModalBody" class="qr-modal-body"></div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
